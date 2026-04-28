@@ -47,11 +47,12 @@ try {
     echo "[...] Step 2: Running Auto-Ticket Engine...\n";
     Artisan::call('wazuh:auto-ticket');
 
-    $ticket = Ticket::latest()->first();
-    if ($ticket && str_contains($ticket->title, 'TEST ATTACK') || $ticket->id >= 1) {
+    // Find ticket linked to this alert
+    $ticket = $alert->tickets()->latest()->first();
+    if ($ticket) {
         echo "[✓] Step 2: Ticket Created (ID: {$ticket->id})\n";
     } else {
-        echo "[!] Step 2: Warning - Ticket NOT confirmed by latest check.\n";
+        echo "[!] Step 2: Warning - Ticket NOT confirmed for this alert.\n";
     }
 
     // 3. Alarm Trigger (Monitor)

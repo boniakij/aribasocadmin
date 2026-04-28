@@ -14,16 +14,19 @@ class MonitorController extends Controller
         // Fetch new alerts
         $newAlerts = Alert::where('id', '>', $lastId)->get();
 
-        $config = \App\Models\AlarmConfiguration::settings();
+        $isEnabled = \App\Models\SystemSetting::get('alarm_automation_enabled', true);
+        $activeSeverity = \App\Models\SystemSetting::get('alarm_min_severity', 'high');
 
-        if ($config->is_enabled) {
+        if ($isEnabled) {
+            $severityLevels = ['low', 'medium', 'high', 'critical'];
+            $activeIndex = array_search($activeSeverity, $severityLevels);
+
             foreach ($newAlerts as $alert) {
-                // Check if severity is in configured levels (e.g. ['critical', 'high'])
-                // Ensure 'levels' is array.
-                $levels = $config->levels ?? [];
+                $alertIndex = array_search($alert->severity, $severityLevels);
 
-                if (in_array($alert->severity, $levels)) {
-                    // Check singleton
+                // Threshold logic: trigger if alert severity is at or above active setting
+                if ($alertIndex !== false && $activeIndex !== false && $alertIndex >= $activeIndex) {
+                    // Check if an alarm is already active to prevent duplicates
                     $active = \App\Models\ActiveAlarm::where('status', 'active')->exists();
                     if (!$active) {
                         \App\Models\ActiveAlarm::create([
@@ -33,9 +36,15 @@ class MonitorController extends Controller
                             'status' => 'active'
                         ]);
 
+                        broadcast(new \App\Events\AlarmTriggered(
+                            $alert->alert_id ?? (string) $alert->id,
+                            $alert->severity,
+                            'Alarm triggered automatically by ' . strtoupper($alert->severity) . ' alert.'
+                        ));
+
                         \App\Models\AlarmAuditLog::create([
                             'action' => 'trigger',
-                            'details' => 'Alarm triggered automatically by Alert ID: ' . $alert->id
+                            'details' => 'Alarm triggered automatically by ' . strtoupper($alert->severity) . ' alert. Rule ID: ' . $alert->rule_id
                         ]);
                     }
                 }

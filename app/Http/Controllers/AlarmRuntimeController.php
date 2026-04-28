@@ -12,15 +12,15 @@ class AlarmRuntimeController extends Controller
     public function status()
     {
         $alarm = ActiveAlarm::where('status', 'active')->latest()->first();
-        $config = \App\Models\AlarmConfiguration::settings();
+        $audioPath = \App\Models\SystemSetting::get('alarm_audio_path');
 
         return response()->json([
             'active' => $alarm ? true : false,
             'alert_id' => $alarm ? $alarm->alert_id : null,
             'severity' => $alarm ? $alarm->severity : null,
-            'audio_url' => $config->audio_path ? asset('storage/' . $config->audio_path) : null,
-            'volume' => $config->volume,
-            'loop' => $config->is_loop,
+            'audio_url' => $audioPath ? asset($audioPath) : null,
+            'volume' => 80,
+            'loop' => true,
         ]);
     }
 

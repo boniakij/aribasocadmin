@@ -103,7 +103,15 @@ class AlarmSettingsController extends Controller
             'user_agent' => $request->userAgent(),
         ]);
 
-        return back()->with('success', 'Alarm settings and thresholds updated successfully.');
+        $severityLabels = [
+            'low' => 'All events (Low & above)',
+            'medium' => 'Medium severity & above',
+            'high' => 'High severity & above',
+            'critical' => 'Critical events only'
+        ];
+        $msg = ($severityLabels[$request->min_severity] ?? 'Selected') . " audio alarm rule activated successfully.";
+
+        return back()->with('success', $msg);
     }
 
     public function setActiveAudio(Request $request)

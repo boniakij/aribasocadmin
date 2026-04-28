@@ -210,7 +210,7 @@
                                         this.loading = false;
                                     });
                             },
-                        }">
+                        }" @click.away="isOpen = false" @keydown.escape.window="isOpen = false">
                         <div class="relative w-full max-w-xl mr-6 focus-within:text-purple-400">
                             <div class="absolute inset-y-0 flex items-center pl-2">
                                 <svg class="w-4 h-4 text-slate-400" aria-hidden="true" fill="currentColor"
@@ -223,11 +223,10 @@
                             <input
                                 class="w-full pl-8 pr-2 text-sm text-slate-200 placeholder-slate-500 bg-slate-800/50 border-0 rounded-md focus:placeholder-slate-400 focus:bg-slate-800 focus:border-purple-300 focus:outline-none focus:shadow-outline-purple form-input"
                                 type="text" placeholder="Search projects, alerts..." aria-label="Search" x-model="query"
-                                @input.debounce.300ms="search()" @keydown.escape="isOpen = false"
-                                @click.away="isOpen = false" />
+                                @input.debounce.300ms="search()" @keydown.escape="isOpen = false" />
 
                             <!-- Search Results Dropdown -->
-                            <div x-show="isOpen" x-transition
+                            <div x-show="isOpen" x-transition x-cloak
                                 class="absolute left-0 w-full mt-2 bg-[#1e293b]/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl z-50 overflow-hidden text-sm">
                                 <ul class="max-h-64 overflow-y-auto">
                                     <template x-for="item in results" :key="item.id + item.type">
