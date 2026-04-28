@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+    .text-glow {
+        text-shadow: 0 0 10px rgba(34, 211, 238, 0.5);
+    }
+    .text-glow-red {
+        text-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+    }
+    .bg-glass {
+        @apply bg-slate-900 bg-opacity-70 backdrop-blur-md border border-slate-700;
+    }
+    .card-hover {
+        @apply transition-all duration-300 hover:scale-[1.02] hover:shadow-cyan-500/20 hover:shadow-lg hover:border-cyan-500/50;
+    }
+}
+
+body {
+    background-color: #0f172a; /* Slate 900 */
+    color: #e2e8f0; /* Slate 200 */
+}

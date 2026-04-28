@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  # Laravel App (PHP-FPM)
+  app:
+    build:
+      context: ../../
+      dockerfile: infrastructure/docker/php/Dockerfile
+    image: ariba-soc-app
+    contain_name: ariba_app
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ../../:/var/www
+    depends_on:
+      - db
+    networks:
+      - ariba-network
+
+  # Nginx Web Server
+  web:
+    image: nginx:alpine
+    container_name: ariba_web
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - ../../:/var/www
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - ariba-network
+
+  # Database (MySQL)
+  db:
+    image: mysql:8.0
+    container_name: ariba_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-ariba_soc_admin}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-secret}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+      MYSQL_USER: ${DB_USERNAME:-ariba}
+      SERVICE_TAGS: dev
+      SERVICE_NAME: mysql
+    volumes:
+      - dbdata:/var/lib/mysql
+    ports:
+      - "3388:3306" # Mapped to 3388 to avoid local conflicts
+    networks:
+      - ariba-network
+
+  # Scheduler (Cron Jobs)
+  scheduler:
+    image: ariba-soc-app
+    container_name: ariba_scheduler
+    depends_on:
+      - app
+    volumes:
+      - ../../:/var/www
+    command: sh -c "while true; do php artisan schedule:run --verbose --no-interaction & sleep 60; done"
+    networks:
+      - ariba-network
+
+networks:
+  ariba-network:
+    driver: bridge
+
+volumes:
+  dbdata:

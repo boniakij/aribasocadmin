@@ -1,0 +1,17 @@
+--- STARTING MANUAL WAZUH TEST (DB: mysql) ---
+
+1. Creating Test Source...
+   Source ID: 8
+
+2. Sending Valid POST Request...
+   Status Code: 200
+   Content: {"status":"ok","alert_id":1,"deduplicated":false}
+   [PASS] Request succeeded.
+
+3. Verifying Database...
+   [PASS] Alert found with ID: 1
+   [CLEANUP] Alert deleted.
+
+[CLEANUP] Source deleted.
+
+--- TEST COMPLETE ---
