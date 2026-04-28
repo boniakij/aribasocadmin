@@ -43,12 +43,24 @@ class AlarmSettingsController extends Controller
 
     public function store(Request $request)
     {
+        // Method-level authorization (defense-in-depth)
+        $this->authorize('manage settings');
+
         $request->validate([
             'min_severity' => 'required|in:low,medium,high,critical',
             'ticket_min_severity' => 'required|in:low,medium,high,critical',
             'daily_limit' => 'required|integer|min:0',
             'alarm_audio' => 'nullable|file|mimes:mp3,wav|max:10240', // Max 10MB
         ]);
+
+        // Save old values for audit
+        $old = [
+            'alarm_min_severity' => SystemSetting::get('alarm_min_severity'),
+            'alarm_automation_enabled' => SystemSetting::get('alarm_automation_enabled'),
+            'ticket_min_severity' => SystemSetting::get('ticket_min_severity'),
+            'ticket_automation_enabled' => SystemSetting::get('ticket_automation_enabled'),
+            'alarm_daily_limit' => SystemSetting::get('alarm_daily_limit'),
+        ];
 
         // General
         SystemSetting::set('alarm_min_severity', $request->min_severity);
@@ -60,7 +72,11 @@ class AlarmSettingsController extends Controller
         // Audio Upload Logic (Only if uploaded)
         if ($request->hasFile('alarm_audio')) {
             $file = $request->file('alarm_audio');
-            $filename = $file->getClientOriginalName(); // Use original name
+            // Sanitize filename: only allow alphanumeric, dash, underscore, dot
+            $original = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+            $extension = $file->getClientOriginalExtension();
+            $safeName = preg_replace('/[^A-Za-z0-9_\-]/', '_', $original);
+            $filename = $safeName . '_' . time() . '.' . $extension;
             $file->move(public_path('sounds'), $filename);
 
             // Auto-select the newly uploaded file? Maybe optional. User can select manually.
@@ -68,6 +84,24 @@ class AlarmSettingsController extends Controller
                 SystemSetting::set('alarm_audio_path', '/sounds/' . $filename);
             }
         }
+
+        // Audit log
+        \App\Models\AuditLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'update_alarm_settings',
+            'auditable_type' => 'SystemSetting',
+            'auditable_id' => null,
+            'old_values' => $old,
+            'new_values' => [
+                'alarm_min_severity' => $request->min_severity,
+                'alarm_automation_enabled' => $request->has('alarm_enabled'),
+                'ticket_min_severity' => $request->ticket_min_severity,
+                'ticket_automation_enabled' => $request->has('ticket_enabled'),
+                'alarm_daily_limit' => $request->daily_limit,
+            ],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
 
         return back()->with('success', 'Alarm settings and thresholds updated successfully.');
     }
